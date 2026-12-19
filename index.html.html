@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary Heap 二元堆積互動實驗室</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef2f6;
+      --bg-code: #1e293b;
+      --border: #dce3ec;
+      --text-primary: #14213d;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand: #0d9488;
+      --brand-dark: #0f766e;
+      --brand-light: #ccfbf1;
+      --orange: #ea580c;
+      --orange-light: #ffedd5;
+      --blue: #0284c7;
+      --blue-light: #e0f2fe;
+      --rose: #e11d48;
+      --rose-light: #ffe4e6;
+      --emerald: #059669;
+      --emerald-light: #d1fae5;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    /* 頂部懸浮分頁導覽列 */
+    header.topbar {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--brand), var(--blue));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .logo-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* 分頁切換按鈕 */
+    .tab-nav {
+      display: flex;
+      gap: 0.4rem;
+      background-color: var(--bg-subtle);
+      padding: 0.35rem;
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .tab-btn.active {
+      background-color: var(--bg-surface);
+      color: var(--brand-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 主容器 */
+    main.container {
+      max-width: 1240px;
+      margin: 1.75rem auto 4rem;
+      padding: 0 1.5rem;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 雙欄實驗室佈局 (Tab 1) */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .panel-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-heading {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-block {
+      margin-bottom: 1.15rem;
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+
+    .control-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .control-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.45rem;
+    }
+
+    /* 模式切換 Segmented Control */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      background-color: var(--bg-subtle);
+      padding: 0.3rem;
+      border-radius: 10px;
+    }
+
+    .mode-opt {
+      border: none;
+      background: transparent;
+      padding: 0.45rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mode-opt.active {
+      background-color: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 5px rgba(13, 148, 136, 0.3);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      min-width: 0;
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--brand);
+    }
+
+    .btn {
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .btn-brand {
+      background-color: var(--brand);
+      color: #fff;
+    }
+
+    .btn-brand:hover:not(:disabled) {
+      background-color: var(--brand-dark);
+    }
+
+    .btn-rose {
+      background-color: var(--rose);
+      color: #fff;
+    }
+
+    .btn-rose:hover:not(:disabled) {
+      background-color: #be123c;
+    }
+
+    .btn-outline {
+      background-color: var(--bg-surface);
+      border-color: var(--border);
+      color: var(--text-primary);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    /* 快捷範例膠囊 */
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.55rem;
+    }
+
+    .chip {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background-color: var(--brand-light);
+      color: var(--brand-dark);
+      border-color: var(--brand);
+    }
+
+    /* 執行紀錄日誌框 */
+    .log-box {
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      height: 145px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .log-entry {
+      padding-bottom: 0.3rem;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    /* 右側畫布區 */
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .status-pill {
+      background-color: var(--blue-light);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 0.55rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+
+    .tree-viewport {
+      background: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-color: #fafcff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      text-align: center;
+      padding: 0.5rem 0;
+    }
+
+    /* 陣列同步條 */
+    .memory-strip {
+      margin-top: 1.25rem;
+      background-color: var(--bg-subtle);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .memory-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.6rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .mem-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .mem-box {
+      width: 50px;
+      background-color: var(--bg-surface);
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      text-align: center;
+      transition: all 0.25s;
+      overflow: hidden;
+    }
+
+    .mem-box.comparing {
+      border-color: var(--orange);
+      background-color: var(--orange-light);
+      transform: translateY(-4px);
+    }
+
+    .mem-box.swapping {
+      border-color: var(--rose);
+      background-color: var(--rose-light);
+      transform: translateY(-6px);
+    }
+
+    .mem-box.done {
+      border-color: var(--emerald);
+      background-color: var(--emerald-light);
+    }
+
+    .mem-v {
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 0.35rem 0;
+      color: var(--text-primary);
+    }
+
+    .mem-i {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background-color: #f1f5f9;
+      padding: 0.12rem 0;
+      border-top: 1px solid #e2e8f0;
+      font-family: Consolas, Monaco, monospace;
+    }
+
+    /* Tab 2: 圖解原理卡片 */
+    .hero-banner {
+      background: linear-gradient(120deg, #0f766e 0%, #0369a1 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-banner h2 {
+      font-size: 1.65rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-banner p {
+      color: #e0f2fe;
+      max-width: 780px;
+    }
+
+    .info-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .feature-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .feature-tag {
+      display: inline-block;
+      background-color: var(--brand-light);
+      color: var(--brand-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .feature-card p, .feature-card li {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+    }
+
+    .feature-card ul {
+      padding-left: 1.2rem;
+      margin-top: 0.4rem;
+    }
+
+    code {
+      font-family: Consolas, Monaco, monospace;
+      background-color: #eef2f6;
+      color: #0f766e;
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* 步驟流程橫向卡片 */
+    .algo-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .step-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--brand);
+      border-radius: 12px;
+      padding: 1.35rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .step-box.extract {
+      border-left-color: var(--rose);
+    }
+
+    .step-box h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .step-box ol {
+      padding-left: 1.25rem;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+
+    .step-box li {
+      margin-bottom: 0.45rem;
+    }
+
+    /* Tab 3: 程式碼與複雜度 */
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: var(--bg-surface);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
+    }
+
+    table.clean-table th, table.clean-table td {
+      padding: 0.9rem 1.1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.93rem;
+    }
+
+    table.clean-table th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .code-wrapper {
+      background-color: var(--bg-code);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-top {
+      background-color: #0f172a;
+      padding: 0.7rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+
+    .lang-tabs {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .lang-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    pre.code-view {
+      padding: 1.35rem;
+      overflow-x: auto;
+      color: #e2e8f0;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    /* Tab 4: 隨堂測驗與參考資料 */
+    .quiz-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .quiz-q {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .quiz-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background-color: #fafcff;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--brand);
+      background-color: #f0fdfa;
+    }
+
+    .quiz-msg {
+      margin-top: 0.7rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .ref-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ref-card ul {
+      padding-left: 1.25rem;
+      margin-top: 0.65rem;
+      color: var(--text-secondary);
+    }
+
+    .ref-card li {
+      margin-bottom: 0.5rem;
+    }
+
+    .ref-card a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .ref-card a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      .lab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部懸浮分頁導覽列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo-area">
+        <div class="logo-badge">HEAP</div>
+        <div>
+          <span class="logo-title">Binary Heap 二元堆積互動實驗室</span>
+          <span class="logo-sub">Data Structures Interactive Learning Studio</span>
+        </div>
+      </div>
+
+      <nav class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('lab', this)">1. 互動視覺實驗室</button>
+        <button class="tab-btn" onclick="switchTab('theory', this)">2. 核心原理與應用</button>
+        <button class="tab-btn" onclick="switchTab('code', this)">3. 複雜度與雙語實作</button>
+        <button class="tab-btn" onclick="switchTab('quiz', this)">4. 隨堂挑戰與參考資料</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== 分頁 1：互動視覺實驗室 ==================== -->
+    <div id="tab-lab" class="tab-panel active">
+      <div class="lab-grid">
+
+        <!-- 左側控制面板 -->
+        <aside class="panel-card">
+          <div class="panel-heading">
+            <span>操作控制台</span>
+            <span style="font-size:0.78rem; color:var(--text-muted);" id="nodeCounter">節點數：7 / 15</span>
+          </div>
+
+          <div class="control-block">
+            <span class="control-label">堆積類型切換</span>
+            <div class="mode-switch">
+              <button class="mode-opt active" id="optMax" onclick="setHeapMode('max')">Max-Heap (最大)</button>
+              <button class="mode-opt" id="optMin" onclick="setHeapMode('min')">Min-Heap (最小)</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <span class="control-label">插入新節點（Sift-Up 上浮）</span>
+            <div class="input-row">
+              <input type="number" id="valInput" placeholder="輸入整數" min="-999" max="999" />
+              <button class="btn btn-brand" id="btnInsert" onclick="handleInsert()">插入</button>
+            </div>
+            <div class="quick-chips">
+              <span style="font-size:0.76rem; color:var(--text-muted); align-self:center;">快速測試：</span>
+              <button class="chip" onclick="quickAdd(88)">+88</button>
+              <button class="chip" onclick="quickAdd(42)">+42</button>
+              <button class="chip" onclick="quickAdd(5)">+5</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <span class="control-label">結構調整與極值操作</span>
+            <div class="btn-grid-2">
+              <button class="btn btn-rose" id="btnExtract" onclick="handleExtract()">取出根節點</button>
+              <button class="btn btn-outline" id="btnBuild" onclick="handleRandomBuild()">隨機建堆 O(n)</button>
+            </div>
+            <div style="margin-top:0.5rem;">
+              <button class="btn btn-outline" id="btnClear" onclick="handleClear()" style="width:100%;">清空畫布</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem;">
+              <span class="control-label" style="margin:0;">動畫步進速度</span>
+              <span style="font-size:0.8rem; color:var(--brand-dark); font-weight:700;" id="speedLabel">標準</span>
+            </div>
+            <input type="range" id="speedSlider" min="150" max="1150" value="600" oninput="updateSpeedLabel()" style="width:100%; accent-color: var(--brand);" />
+          </div>
+
+          <div class="control-block">
+            <span class="control-label">步驟執行紀錄（History Log）</span>
+            <div class="log-box" id="logBox">
+              <div class="log-entry">系統已初始化預設 Max-Heap。</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 右側視覺畫布 -->
+        <section class="panel-card">
+          <div class="stage-header">
+            <h2 style="font-size:1.2rem; font-weight:700;">樹狀結構與底層記憶體同步視圖</h2>
+            <div class="legend-row">
+              <span><i class="legend-dot" style="background:#0d9488;"></i>一般節點</span>
+              <span><i class="legend-dot" style="background:#ea580c;"></i>比較中</span>
+              <span><i class="legend-dot" style="background:#e11d48;"></i>交換中</span>
+              <span><i class="legend-dot" style="background:#059669;"></i>定位完成</span>
+            </div>
+          </div>
+
+          <div class="status-pill" id="statusBanner">
+            準備就緒！請從左側輸入數字點擊「插入」，或按「取出根節點」觀看 Sift-Down 動畫。
+          </div>
+
+          <div class="tree-viewport">
+            <svg id="heapSvg" width="800" height="310" viewBox="0 0 800 310"></svg>
+          </div>
+
+          <div class="memory-strip">
+            <div class="memory-title">
+              <span>底層一維陣列儲存狀態（0-Based Array Representation）</span>
+              <span>父節點：⌊(i-1)/2⌋ ｜ 左子：2i+1 ｜ 右子：2i+2</span>
+            </div>
+            <div class="mem-cells" id="arrayCells"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ==================== 分頁 2：核心原理與應用 ==================== -->
+    <div id="tab-theory" class="tab-panel">
+      <div class="hero-banner">
+        <h2>什麼是 Binary Heap（二元堆積）？</h2>
+        <p>Binary Heap 是一種兼具「樹狀邏輯結構」與「陣列緊湊儲存」的高效資料結構，專門用來解決需要<strong>動態新增資料、並隨時在 O(1) 時間取得最大或最小值</strong>的優先權排程問題。</p>
+      </div>
+
+      <div class="info-grid-3">
+        <div class="feature-card">
+          <span class="feature-tag">性質一：形狀限制</span>
+          <h3>完全二元樹 (Complete Binary Tree)</h3>
+          <p>除了最底層之外，每一層節點都必須完全填滿；且最底層的節點必須<strong>由左至右</strong>連續排列，絕不允許中間出現空洞。這使得它能無浪費地直接存進一維陣列。</p>
+        </div>
+
+        <div class="feature-card">
+          <span class="feature-tag">性質二：大小順序</span>
+          <h3>堆積序性質 (Heap Property)</h3>
+          <ul>
+            <li><strong>Max-Heap：</strong>任意父節點皆 <code>&gt;=</code> 其左右子節點，最大值永遠位於根節點 <code>heap[0]</code>。</li>
+            <li><strong>Min-Heap：</strong>任意父節點皆 <code>&lt;=</code> 其左右子節點，最小值永遠位於根節點 <code>heap[0]</code>。</li>
+          </ul>
+        </div>
+
+        <div class="feature-card">
+          <span class="feature-tag">實務場景</span>
+          <h3>四大核心應用領域</h3>
+          <ul>
+            <li><strong>優先權佇列 (Priority Queue)：</strong>CPU 任務排程、醫院檢傷分級。</li>
+            <li><strong>圖論演算法：</strong>Dijkstra 最短路徑、Prim 最小生成樹加速。</li>
+            <li><strong>堆積排序 (Heap Sort)：</strong><code>O(n log n)</code> 原地排序演算法。</li>
+            <li><strong>Top-K 串流篩選：</strong>即時統計海量資料前 K 名熱門項目。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="algo-steps">
+        <div class="step-box">
+          <h3>插入操作：Sift-Up（上浮調整）</h3>
+          <ol>
+            <li>將新元素直接附加到陣列最尾端 <code>heap[n]</code>，維持完全二元樹形狀。</li>
+            <li>計算父節點索引 <code>parent = Math.floor((i - 1) / 2)</code>。</li>
+            <li>若子節點比父節點更符合極值條件（例如 Max-Heap 中子大於父），則交換兩者。</li>
+            <li>重複向上比較直到抵達根節點，或已滿足堆積性質為止（最多 <code>⌊log₂ n⌋</code> 步）。</li>
+          </ol>
+        </div>
+
+        <div class="step-box extract">
+          <h3>取出極值：Sift-Down（下沉調整）</h3>
+          <ol>
+            <li>保存並準備回傳根節點 <code>heap[0]</code>。</li>
+            <li>將陣列<strong>最尾端元素</strong> <code>heap[n - 1]</code> 搬移到根節點 <code>heap[0]</code> 補位。</li>
+            <li>比較目前節點與其左右子節點（<code>2i+1</code> 與 <code>2i+2</code>），選出極值較優先的子節點。</li>
+            <li>若該子節點優先於目前節點，則交換並持續往下層調整，直到恢復堆積性質。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 分頁 3：複雜度與雙語實作 ==================== -->
+    <div id="tab-code" class="tab-panel">
+      <div class="panel-card" style="margin-bottom:1.5rem;">
+        <h3 style="font-size:1.2rem; margin-bottom:0.85rem;">時間與空間複雜度總覽</h3>
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>操作名稱</th>
+              <th>平均時間</th>
+              <th>最壞時間</th>
+              <th>額外空間</th>
+              <th>關鍵原因說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Peek / Top（查看極值）</strong></td>
+              <td><code>O(1)</code></td>
+              <td><code>O(1)</code></td>
+              <td><code>O(1)</code></td>
+              <td>極值永遠固定在陣列索引 <code>0</code> 的位置</td>
+            </tr>
+            <tr>
+              <td><strong>Insert（插入新元素）</strong></td>
+              <td><code>O(1)</code></td>
+              <td><code>O(log n)</code></td>
+              <td><code>O(1)</code></td>
+              <td>平均僅需上浮 1～2 層；最壞情況從葉節點浮至樹根</td>
+            </tr>
+            <tr>
+              <td><strong>Extract-Max / Min（取出極值）</strong></td>
+              <td><code>O(log n)</code></td>
+              <td><code>O(log n)</code></td>
+              <td><code>O(1)</code></td>
+              <td>尾端葉節點數值較小，補到樹根後通常需下沉至底層</td>
+            </tr>
+            <tr>
+              <td><strong>Floyd Build-Heap（原地建堆）</strong></td>
+              <td><code>O(n)</code></td>
+              <td><code>O(n)</code></td>
+              <td><code>O(1)</code></td>
+              <td>從最後一個非葉節點自底向上 Sift-Down，級數總和收斂為線性</td>
+            </tr>
+            <tr>
+              <td><strong>Search（搜尋任意元素）</strong></td>
+              <td><code>O(n)</code></td>
+              <td><code>O(n)</code></td>
+              <td><code>O(1)</code></td>
+              <td>堆積不保證左右子樹大小順序，必須線性掃描陣列</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-wrapper">
+        <div class="code-top">
+          <div class="lang-tabs">
+            <button class="lang-btn active" id="btnLangCpp" onclick="switchCodeLang('cpp')">C++ 完整實作</button>
+            <button class="lang-btn" id="btnLangPy" onclick="switchCodeLang('py')">Python 完整實作</button>
+          </div>
+          <button class="lang-btn" onclick="copyCurrentCode(this)">複製程式碼</button>
+        </div>
+
+        <pre class="code-view" id="codeCpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;stdexcept&gt;
+using namespace std;
+
+class MaxHeap {
+private:
+    vector&lt;int&gt; heap;
+
+    void siftUp(int i) {
+        while (i &gt; 0) {
+            int p = (i - 1) / 2;
+            if (heap[i] &gt; heap[p]) {
+                swap(heap[i], heap[p]);
+                i = p;
+            } else break;
+        }
+    }
+
+    void siftDown(int i) {
+        int n = heap.size();
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, largest = i;
+            if (l &lt; n &amp;&amp; heap[l] &gt; heap[largest]) largest = l;
+            if (r &lt; n &amp;&amp; heap[r] &gt; heap[largest]) largest = r;
+            if (largest != i) {
+                swap(heap[i], heap[largest]);
+                i = largest;
+            } else break;
+        }
+    }
+
+public:
+    void insert(int val) {
+        heap.push_back(val);
+        siftUp(heap.size() - 1);
+    }
+
+    int extractMax() {
+        if (heap.empty()) throw runtime_error("Heap is empty");
+        int topVal = heap[0];
+        heap[0] = heap.back();
+        heap.pop_back();
+        if (!heap.empty()) siftDown(0);
+        return topVal;
+    }
+
+    void buildHeap(const vector&lt;int&gt;&amp; arr) {
+        heap = arr;
+        for (int i = (int)heap.size() / 2 - 1; i &gt;= 0; --i)
+            siftDown(i);
+    }
+
+    int top() const { return heap[0]; }
+};
+
+int main() {
+    MaxHeap h;
+    h.buildHeap({18, 42, 35, 10, 27});
+    h.insert(60);
+    cout &lt;&lt; "Extract Max: " &lt;&lt; h.extractMax() &lt;&lt; endl; // 60
+    cout &lt;&lt; "Current Top: " &lt;&lt; h.top() &lt;&lt; endl;        // 42
+    return 0;
+}</pre>
+
+        <pre class="code-view" id="codePy" style="display:none;">class MaxHeap:
+    def __init__(self):
+        self.heap = []
+
+    def _sift_up(self, i: int):
+        while i &gt; 0:
+            parent = (i - 1) // 2
+            if self.heap[i] &gt; self.heap[parent]:
+                self.heap[i], self.heap[parent] = self.heap[parent], self.heap[i]
+                i = parent
+            else:
+                break
+
+    def _sift_down(self, i: int):
+        n = len(self.heap)
+        while True:
+            left, right, largest = 2 * i + 1, 2 * i + 2, i
+            if left &lt; n and self.heap[left] &gt; self.heap[largest]:
+                largest = left
+            if right &lt; n and self.heap[right] &gt; self.heap[largest]:
+                largest = right
+            if largest != i:
+                self.heap[i], self.heap[largest] = self.heap[largest], self.heap[i]
+                i = largest
+            else:
+                break
+
+    def insert(self, val: int):
+        self.heap.append(val)
+        self._sift_up(len(self.heap) - 1)
+
+    def extract_max(self) -&gt; int:
+        if not self.heap:
+            raise IndexError("Heap is empty")
+        top_val = self.heap[0]
+        last_val = self.heap.pop()
+        if self.heap:
+            self.heap[0] = last_val
+            self._sift_down(0)
+        return top_val
+
+    def build_heap(self, arr: list[int]):
+        self.heap = arr[:]
+        for i in range(len(self.heap) // 2 - 1, -1, -1):
+            self._sift_down(i)
+
+if __name__ == "__main__":
+    h = MaxHeap()
+    h.build_heap([18, 42, 35, 10, 27])
+    h.insert(60)
+    print("Extract Max:", h.extract_max())  # 60
+    print("Current Top:", h.heap[0])        # 42</pre>
+      </div>
+    </div>
+
+    <!-- ==================== 分頁 4：隨堂挑戰與參考資料 ==================== -->
+    <div id="tab-quiz" class="tab-panel">
+      <div class="quiz-card">
+        <div class="quiz-q">題目 1：在 0-based 陣列儲存的 Binary Heap 中，若某節點的陣列索引為 <code>i = 5</code>，它的父節點與右子節點索引分別為何？</div>
+        <div class="quiz-choices">
+          <button class="choice-btn" onclick="answerQuiz(1, false, this)">A. 父節點 = 2，右子節點 = 11</button>
+          <button class="choice-btn" onclick="answerQuiz(1, true, this)">B. 父節點 = 2，右子節點 = 12</button>
+          <button class="choice-btn" onclick="answerQuiz(1, false, this)">C. 父節點 = 1，右子節點 = 12</button>
+        </div>
+        <div class="quiz-msg" id="qmsg-1"></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-q">題目 2：為何使用 Floyd 演算法將 n 個元素的無序陣列原地建堆（Build-Heap），時間複雜度是 <code>O(n)</code> 而不是 <code>O(n log n)</code>？</div>
+        <div class="quiz-choices">
+          <button class="choice-btn" onclick="answerQuiz(2, true, this)">A. 因為佔多數的底層節點下沉高度極短，只有極少數頂層節點需要下沉 log n 層</button>
+          <button class="choice-btn" onclick="answerQuiz(2, false, this)">B. 因為建堆過程中完全不需要進行任何節點比較</button>
+          <button class="choice-btn" onclick="answerQuiz(2, false, this)">C. 因為葉節點也需要執行 Sift-Up 上浮操作</button>
+        </div>
+        <div class="quiz-msg" id="qmsg-2"></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-q">題目 3：下列哪一個演算法通常會搭配 <code>Min-Heap</code> 來加速尋找下一個距離最短的頂點？</div>
+        <div class="quiz-choices">
+          <button class="choice-btn" onclick="answerQuiz(3, false, this)">A. 二元搜尋法（Binary Search）</button>
+          <button class="choice-btn" onclick="answerQuiz(3, false, this)">B. 氣泡排序法（Bubble Sort）</button>
+          <button class="choice-btn" onclick="answerQuiz(3, true, this)">C. Dijkstra 最短路徑演算法</button>
+        </div>
+        <div class="quiz-msg" id="qmsg-3"></div>
+      </div>
+
+      <div class="ref-card">
+        <h3 style="font-size:1.15rem; color:var(--text-primary);">參考資料（References）</h3>
+        <ul>
+          <li>Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein. <em>Introduction to Algorithms (CLRS)</em>, 4th Edition, Chapter 6: Heapsort.</li>
+          <li>Ellis Horowitz, Sartaj Sahni, Susan Anderson-Freed. <em>Fundamentals of Data Structures in C</em>, Chapter 5: Priority Queues.</li>
+          <li>VisuAlgo – Binary Heap (Priority Queue) Visualization: <a href="https://visualgo.net/en/heap" target="_blank" rel="noopener">https://visualgo.net/en/heap</a></li>
+          <li>GeeksforGeeks – Binary Heap Data Structure: <a href="https://www.geeksforgeeks.org/binary-heap/" target="_blank" rel="noopener">https://www.geeksforgeeks.org/binary-heap/</a></li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    let heap = [68, 52, 59, 24, 41, 33, 18];
+    let mode = 'max';
+    let busy = false;
+    let currentLang = 'cpp';
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    function switchCodeLang(lang) {
+      currentLang = lang;
+      document.getElementById('codeCpp').style.display = lang === 'cpp' ? 'block' : 'none';
+      document.getElementById('codePy').style.display = lang === 'py' ? 'block' : 'none';
+      document.getElementById('btnLangCpp').classList.toggle('active', lang === 'cpp');
+      document.getElementById('btnLangPy').classList.toggle('active', lang === 'py');
+    }
+
+    function copyCurrentCode(btn) {
+      const targetId = currentLang === 'cpp' ? 'codeCpp' : 'codePy';
+      navigator.clipboard.writeText(document.getElementById(targetId).innerText).then(() => {
+        btn.textContent = '已複製！';
+        setTimeout(() => btn.textContent = '複製程式碼', 1500);
+      });
+    }
+
+    function getDelay() {
+      return 1300 - parseInt(document.getElementById('speedSlider').value, 10);
+    }
+
+    function updateSpeedLabel() {
+      const v = parseInt(document.getElementById('speedSlider').value, 10);
+      const label = v < 400 ? '慢速' : (v > 850 ? '快速' : '標準');
+      document.getElementById('speedLabel').textContent = label;
+    }
+
+    function addLog(text) {
+      const box = document.getElementById('logBox');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = text;
+      box.prepend(entry);
+    }
+
+    function setBanner(html) {
+      document.getElementById('statusBanner').innerHTML = html;
+    }
+
+    function setBusy(state) {
+      busy = state;
+      ['btnInsert', 'btnExtract', 'btnBuild', 'btnClear', 'optMax', 'optMin'].forEach(id => {
+        document.getElementById(id).disabled = state;
+      });
+    }
+
+    function shouldSwap(parentVal, childVal) {
+      return mode === 'max' ? childVal > parentVal : childVal < parentVal;
+    }
+
+    async function setHeapMode(newMode) {
+      if (busy || mode === newMode) return;
+      mode = newMode;
+      document.getElementById('optMax').classList.toggle('active', mode === 'max');
+      document.getElementById('optMin').classList.toggle('active', mode === 'min');
+      addLog(`切換模式為 <strong>${mode === 'max' ? 'Max-Heap' : 'Min-Heap'}</strong>`);
+      if (heap.length > 0) {
+        await runFloydBuild();
+      }
+    }
+
+    function quickAdd(num) {
+      if (busy) return;
+      document.getElementById('valInput').value = num;
+      handleInsert();
+    }
+
+    async function handleInsert() {
+      if (busy) return;
+      const input = document.getElementById('valInput');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        setBanner('⚠️ 請先輸入一個有效的整數！');
+        return;
+      }
+      if (heap.length >= 15) {
+        setBanner('⚠️ 畫布最多支援 15 個節點（4 層完全二元樹），請先取出或清空部分節點。');
+        return;
+      }
+
+      input.value = '';
+      setBusy(true);
+
+      heap.push(val);
+      let curr = heap.length - 1;
+      renderAll({ [curr]: 'done' });
+      setBanner(`步驟 1：將 <strong>${val}</strong> 插入陣列尾端索引 <code>${curr}</code>，準備執行 Sift-Up 上浮。`);
+      addLog(`插入 <strong>${val}</strong> 至索引 [${curr}]`);
+      await sleep(getDelay());
+
+      while (curr > 0) {
+        let parent = Math.floor((curr - 1) / 2);
+        renderAll({ [curr]: 'comparing', [parent]: 'comparing' });
+        setBanner(`步驟 2：比較子節點 <strong>${heap[curr]}</strong> 與父節點 <strong>${heap[parent]}</strong>...`);
+        await sleep(getDelay());
+
+        if (shouldSwap(heap[parent], heap[curr])) {
+          renderAll({ [curr]: 'swapping', [parent]: 'swapping' });
+          setBanner(`步驟 3：違反${mode === 'max' ? '最大' : '最小'}堆積規則，交換 <strong>${heap[curr]}</strong> 與 <strong>${heap[parent]}</strong>！`);
+          await sleep(getDelay());
+
+          [heap[parent], heap[curr]] = [heap[curr], heap[parent]];
+          curr = parent;
+          renderAll({ [curr]: 'done' });
+          await sleep(getDelay() * 0.55);
+        } else {
+          setBanner(`已符合${mode === 'max' ? '最大' : '最小'}堆積性質，停止上浮！`);
+          break;
+        }
+      }
+
+      renderAll({ [curr]: 'done' });
+      await sleep(getDelay() * 0.7);
+      renderAll({});
+      setBanner(`✅ 插入完成！目前根節點（${mode === 'max' ? '最大值' : '最小值'}）為 <strong>${heap[0]}</strong>。`);
+      setBusy(false);
+    }
+
+    async function handleExtract() {
+      if (busy) return;
+      if (heap.length === 0) {
+        setBanner('⚠️ 目前堆積為空，無法取出根節點。');
+        return;
+      }
+
+      setBusy(true);
+      const topVal = heap[0];
+      addLog(`取出根節點 <strong>${topVal}</strong>`);
+
+      if (heap.length === 1) {
+        heap.pop();
+        renderAll({});
+        setBanner(`✅ 已取出最後一個元素 <strong>${topVal}</strong>。`);
+        setBusy(false);
+        return;
+      }
+
+      const lastIdx = heap.length - 1;
+      renderAll({ 0: 'swapping', [lastIdx]: 'comparing' });
+      setBanner(`步驟 1：移除根節點 <strong>${topVal}</strong>，將尾端元素 <strong>${heap[lastIdx]}</strong> 移至根節點補位。`);
+      await sleep(getDelay());
+
+      heap[0] = heap.pop();
+      renderAll({ 0: 'done' });
+      await sleep(getDelay() * 0.8);
+
+      await siftDown(0);
+
+      renderAll({});
+      setBanner(`✅ 取出 <strong>${topVal}</strong> 完成！新的根節點極值為 <strong>${heap[0]}</strong>。`);
+      setBusy(false);
+    }
+
+    async function siftDown(startIdx) {
+      let curr = startIdx;
+      const n = heap.length;
+
+      while (true) {
+        let left = 2 * curr + 1;
+        let right = 2 * curr + 2;
+        let target = curr;
+
+        if (left >= n) break;
+
+        let hl = { [curr]: 'comparing', [left]: 'comparing' };
+        if (right < n) hl[right] = 'comparing';
+        renderAll(hl);
+        setBanner(`比較節點 <strong>${heap[curr]}</strong> 與其子節點...`);
+        await sleep(getDelay() * 0.8);
+
+        if (shouldSwap(heap[target], heap[left])) target = left;
+        if (right < n && shouldSwap(heap[target], heap[right])) target = right;
+
+        if (target !== curr) {
+          renderAll({ [curr]: 'swapping', [target]: 'swapping' });
+          setBanner(`執行 Sift-Down：交換 <strong>${heap[curr]}</strong> 與 <strong>${heap[target]}</strong>。`);
+          await sleep(getDelay());
+
+          [heap[curr], heap[target]] = [heap[target], heap[curr]];
+          curr = target;
+          renderAll({ [curr]: 'done' });
+          await sleep(getDelay() * 0.5);
+        } else {
+          renderAll({ [curr]: 'done' });
+          break;
+        }
+      }
+    }
+
+    async function handleRandomBuild() {
+      if (busy) return;
+      const arr = [];
+      while (arr.length < 9) {
+        const num = Math.floor(Math.random() * 90) + 10;
+        if (!arr.includes(num)) arr.push(num);
+      }
+      heap = arr;
+      addLog(`產生隨機陣列 [${arr.join(', ')}]`);
+      await runFloydBuild();
+    }
+
+    async function runFloydBuild() {
+      setBusy(true);
+      renderAll({});
+      setBanner(`執行 <strong>Floyd 原地建堆 O(n)</strong>：從最後一個非葉節點由底向上調整...`);
+      await sleep(getDelay());
+
+      const lastNonLeaf = Math.floor(heap.length / 2) - 1;
+      for (let i = lastNonLeaf; i >= 0; i--) {
+        await siftDown(i);
+      }
+
+      renderAll({});
+      setBanner(`✅ 建堆完成！目前為合法的 <strong>${mode === 'max' ? 'Max-Heap' : 'Min-Heap'}</strong>。`);
+      setBusy(false);
+    }
+
+    function handleClear() {
+      if (busy) return;
+      heap = [];
+      renderAll({});
+      setBanner('畫布與陣列已清空。');
+      addLog('清空所有節點');
+    }
+
+    function renderAll(highlights = {}) {
+      document.getElementById('nodeCounter').textContent = `節點數：${heap.length} / 15`;
+      renderSvgTree(highlights);
+      renderMemoryCells(highlights);
+    }
+
+    function renderSvgTree(highlights) {
+      const svg = document.getElementById('heapSvg');
+      svg.innerHTML = '';
+
+      if (heap.length === 0) {
+        const txt = document.createElementNS(SVG_NS, 'text');
+        txt.setAttribute('x', '400');
+        txt.setAttribute('y', '155');
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('fill', '#94a3b8');
+        txt.setAttribute('font-size', '15');
+        txt.textContent = '目前沒有節點（請在左側輸入數值或點擊「隨機建堆」）';
+        svg.appendChild(txt);
+        return;
+      }
+
+      const width = 800;
+      const levelHeight = 74;
+      const startY = 44;
+      const coords = [];
+
+      for (let i = 0; i < heap.length; i++) {
+        const level = Math.floor(Math.log2(i + 1));
+        const levelStart = Math.pow(2, level) - 1;
+        const pos = i - levelStart;
+        const nodesInLevel = Math.pow(2, level);
+        const x = (width / nodesInLevel) * (pos + 0.5);
+        const y = startY + level * levelHeight;
+        coords.push({ x, y });
+      }
+
+      // 繪製連線
+      for (let i = 1; i < heap.length; i++) {
+        const p = Math.floor((i - 1) / 2);
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', coords[p].x);
+        line.setAttribute('y1', coords[p].y);
+        line.setAttribute('x2', coords[i].x);
+        line.setAttribute('y2', coords[i].y);
+        const swapping = highlights[i] === 'swapping' && highlights[p] === 'swapping';
+        line.setAttribute('stroke', swapping ? '#e11d48' : '#cbd5e1');
+        line.setAttribute('stroke-width', swapping ? '3.5' : '2.2');
+        svg.appendChild(line);
+      }
+
+      // 繪製圓形節點
+      for (let i = 0; i < heap.length; i++) {
+        const { x, y } = coords[i];
+        const st = highlights[i];
+
+        let fill = '#0d9488';
+        let stroke = '#0f766e';
+        if (st === 'comparing') { fill = '#ea580c'; stroke = '#c2410c'; }
+        if (st === 'swapping')  { fill = '#e11d48'; stroke = '#be123c'; }
+        if (st === 'done')      { fill = '#059669'; stroke = '#047857'; }
+
+        const g = document.createElementNS(SVG_NS, 'g');
+
+        const circle = document.createElementNS(SVG_NS, 'circle');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('r', '21');
+        circle.setAttribute('fill', fill);
+        circle.setAttribute('stroke', stroke);
+        circle.setAttribute('stroke-width', '2.5');
+        g.appendChild(circle);
+
+        const valTxt = document.createElementNS(SVG_NS, 'text');
+        valTxt.setAttribute('x', x);
+        valTxt.setAttribute('y', y + 5);
+        valTxt.setAttribute('text-anchor', 'middle');
+        valTxt.setAttribute('fill', '#ffffff');
+        valTxt.setAttribute('font-size', '14');
+        valTxt.setAttribute('font-weight', '700');
+        valTxt.textContent = heap[i];
+        g.appendChild(valTxt);
+
+        const idxTxt = document.createElementNS(SVG_NS, 'text');
+        idxTxt.setAttribute('x', x);
+        idxTxt.setAttribute('y', y - 26);
+        idxTxt.setAttribute('text-anchor', 'middle');
+        idxTxt.setAttribute('fill', '#64748b');
+        idxTxt.setAttribute('font-size', '11');
+        idxTxt.setAttribute('font-family', 'Consolas, monospace');
+        idxTxt.textContent = `[${i}]`;
+        g.appendChild(idxTxt);
+
+        svg.appendChild(g);
+      }
+    }
+
+    function renderMemoryCells(highlights) {
+      const box = document.getElementById('arrayCells');
+      box.innerHTML = '';
+      heap.forEach((v, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'mem-box' + (highlights[i] ? ` ${highlights[i]}` : '');
+        cell.innerHTML = `<div class="mem-v">${v}</div><div class="mem-i">idx:${i}</div>`;
+        box.appendChild(cell);
+      });
+    }
+
+    function answerQuiz(qNum, isRight, btn) {
+      const msg = document.getElementById('qmsg-' + qNum);
+      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => {
+        b.style.borderColor = '#dce3ec';
+        b.style.backgroundColor = '#fafcff';
+      });
+      if (isRight) {
+        btn.style.borderColor = '#059669';
+        btn.style.backgroundColor = '#d1fae5';
+        msg.style.color = '#047857';
+        msg.textContent = '✅ 答對了！觀念非常正確。';
+      } else {
+        btn.style.borderColor = '#e11d48';
+        btn.style.backgroundColor = '#ffe4e6';
+        msg.style.color = '#be123c';
+        msg.textContent = '❌ 再檢查一下索引公式或複雜度分析喔！';
+      }
+    }
+
+    document.getElementById('valInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') handleInsert();
+    });
+
+    renderAll({});
+  </script>
+</body>
+</html>
